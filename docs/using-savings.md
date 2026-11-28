@@ -161,6 +161,10 @@ or yearly), a first payment date and an optional last one.
 - **Editing** (description, category, amount, notes, last payment) replaces the payments dated
   **after today**, including any of them you'd edited by hand. Payments up to today stay as they
   were. To change the schedule itself, delete the rule and set up a new one.
+- **Removing the last payment:** the **✕ Remove** button next to "Last payment" empties it (date
+  pickers have no easy way to), then **Save changes**. The expense continues with no end. If the
+  last payment was already in the past, the payments skipped since then are added, dated on their
+  days, and the edit page says how many before you save. Use it to undo a wrong last payment date.
 - **Pause** removes payments dated after today and adds no new ones. **Resume** carries on from
   today: payments missed while paused aren't added.
 - **Delete** removes payments dated after today and keeps the ones already made (they lose the

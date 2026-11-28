@@ -137,7 +137,8 @@ def edit_page(request: Request, rid: int, conn=Depends(get_conn)):
               "amount": forms.cents_to_input(r["amount_cents"]), "notes": r["notes"], "end_date": r["end_date"] or ""}
     return render(request, "recurring_edit.html", rule=r, values=values, errors={},
                   categories=db.categories_for_select(conn, uid, r["category_id"]),
-                  frequency=recurring.FREQUENCIES[r["every_months"]], back="/recurring")
+                  frequency=recurring.FREQUENCIES[r["every_months"]], back="/recurring",
+                  skipped=recurring.skipped_if_unended(r, config.today()))
 
 
 @router.post("/{rid}/edit")
@@ -148,7 +149,8 @@ async def edit(request: Request, rid: int, conn=Depends(get_conn)):
     clean, errors, raw = _validate(conn, uid, await request.form(), cats, schedule=False, start=r["start_date"])
     if errors:
         return render(request, "recurring_edit.html", 422, rule=r, values=raw, errors=errors, categories=cats,
-                      frequency=recurring.FREQUENCIES[r["every_months"]], back="/recurring")
+                      frequency=recurring.FREQUENCIES[r["every_months"]], back="/recurring",
+                      skipped=recurring.skipped_if_unended(r, config.today()))
     today = config.today()
     with conn:
         conn.execute("UPDATE recurring_expenses SET description = :description, category_id = :category_id,"

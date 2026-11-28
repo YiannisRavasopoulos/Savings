@@ -16,6 +16,19 @@ Widget sections say which Savings they need. A widget that's too old for its ser
 
 ---
 
+## Savings 1.8.0 · 2026-11-29
+
+### New
+
+- **Remove a recurring expense's last payment date.** "Last payment" (Settings → Recurring
+  expenses → Edit, and when setting one up) has a **✕ Remove** button, so a wrong last payment date
+  can be undone; date pickers, especially on phones, have no easy way to empty the field. Save, and
+  the expense continues with no end. If that date was already in the past, the payments skipped
+  since then are added on their days, and the edit page says how many (e.g. "1 skipped payment
+  since 15 Oct 2026 will be added") before you save.
+
+---
+
 ## Savings 1.7.0 · 2026-11-22
 
 ### New
