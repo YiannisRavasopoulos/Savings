@@ -28,5 +28,21 @@
   {{ input("start_date", "First payment", values, errors, type="date", attrs="required") }}
 </div>
 {% endif %}
-{{ input("end_date", "Last payment (optional)", values, errors, type="date") }}
+{# Last payment: a ✕ Remove button empties it (date pickers have no clear way to); see static/recurring.js.
+   skipped = (n, first date): payments that saving without it would fill in, when it's in the past. #}
+<div class="field{% if errors.get('end_date') %} has-error{% endif %}">
+  <label for="f-end_date">Last payment (optional)</label>
+  <div class="date-clear">
+    <input id="f-end_date" name="end_date" type="date" value="{{ values.get('end_date', '') }}"
+           {% if errors.get('end_date') %}aria-invalid="true" aria-describedby="err-end_date"{% endif %}>
+    <button type="button" class="btn-small" data-clear-date="f-end_date"
+            aria-label="Remove the last payment date"{% if not values.get('end_date') %} hidden{% endif %}>✕ Remove</button>
+  </div>
+  {% if skipped and skipped[0] %}
+  <p class="muted small" id="end-date-fill" hidden>Saving without a last payment restarts it:
+    {{ skipped[0] }} skipped payment{{ "" if skipped[0] == 1 else "s" }} since {{ skipped[1]|string|day }}
+    will be added (dated in the past), then it continues as usual.</p>
+  {% endif %}
+  {{ error(errors, "end_date") }}
+</div>
 {{ textarea("notes", "Notes", values, errors) }}

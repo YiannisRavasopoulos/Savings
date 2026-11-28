@@ -183,6 +183,10 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 .btn-danger { background: var(--surface); border-color: var(--danger); color: var(--danger); }
 .inline { display: inline; }
+/* a date input with a ✕ Remove button next to it (recurring: last payment) */
+.date-clear { display: flex; gap: 8px; align-items: center; }
+.date-clear input { flex: 1; min-width: 0; }
+.date-clear button { flex: none; }
 
 .flash { background: var(--flash-ok-bg); border: 1px solid var(--flash-ok-border); padding: 10px; border-radius: 4px; margin-bottom: 12px; }
 .flash-error { background: var(--flash-err-bg); border-color: var(--flash-err-border); }

@@ -190,3 +190,59 @@ def test_rules_are_private(app, client, conn):
 def test_menus_and_settings_link_to_recurring(client):
     assert 'href="/recurring"' in client.get("/settings").text
     assert '<a class="back-link" href="/settings">' in client.get("/recurring").text
+
+
+# --- Savings 1.8.0: removing the last payment date ("Last day") ------------------------------------
+
+def _edit(client, rid, **over):
+    data = {"description": "Rent", "category_id": "", "amount": "800", "notes": "", "end_date": ""}
+    data.update(over)
+    return client.post(f"/recurring/{rid}/edit", data=data, follow_redirects=False)
+
+
+def test_remove_button_only_with_a_last_payment(client, conn, s1):
+    _add(client, conn)
+    page = client.get(f"/recurring/{_rule(conn)['id']}/edit").text
+    assert 'data-clear-date="f-end_date"' in page
+    assert 'aria-label="Remove the last payment date" hidden>' in page          # no date: hidden
+    assert 'id="end-date-fill"' not in page                                      # nothing to fill in
+    assert "/static/recurring.js" in page
+    assert "data-clear-date" in client.get("/recurring").text                    # the set-up form too
+
+
+def test_past_last_payment_shows_what_removing_it_fills_in(client, conn, s1, _today):
+    _add(client, conn, start_date="2026-09-15", end_date="2026-09-30")       # today: 5 Nov
+    assert _made(conn) == [("2026-09-15", 80000)]
+    r = _rule(conn)
+    assert recurring.skipped_if_unended(r, _today["today"]) == (1, date(2026, 10, 15))
+    page = client.get(f"/recurring/{r['id']}/edit").text
+    assert 'aria-label="Remove the last payment date">' in page                  # a date: shown
+    assert "1 skipped payment since 15 Oct 2026" in page
+
+
+def test_removing_a_past_last_payment_fills_in_the_skipped_payments(client, conn, s1, _today):
+    _add(client, conn, start_date="2026-08-15", end_date="2026-08-31")
+    r = _rule(conn)
+    assert recurring.skipped_if_unended(r, _today["today"]) == (2, date(2026, 9, 15))
+    cid = str(r["category_id"])
+    assert _edit(client, r["id"], category_id=cid, end_date="").status_code == 303
+    assert _rule(conn)["end_date"] is None
+    # 15 Sep and 15 Oct are filled in; 15 Nov is this period's future-dated payment, as usual
+    assert [d for d, _ in _made(conn)] == ["2026-08-15", "2026-09-15", "2026-10-15", "2026-11-15"]
+    assert recurring.skipped_if_unended(_rule(conn), _today["today"]) == (0, None)
+
+
+def test_removing_a_future_last_payment_just_continues(client, conn, s1, _today):
+    _add(client, conn, start_date="2026-10-10", end_date="2026-12-31")
+    r = _rule(conn)
+    assert recurring.skipped_if_unended(r, _today["today"]) == (0, None)
+    assert _edit(client, r["id"], category_id=str(r["category_id"]), end_date="").status_code == 303
+    assert [d for d, _ in _made(conn)] == ["2026-10-10", "2026-11-10"]
+    assert _rule(conn)["end_date"] is None
+
+
+def test_paused_rule_fills_in_nothing(client, conn, s1, _today):
+    _add(client, conn, start_date="2026-08-15", end_date="2026-08-31")
+    rid = _rule(conn)["id"]
+    client.post(f"/recurring/{rid}/pause", follow_redirects=False)
+    assert recurring.skipped_if_unended(_rule(conn), _today["today"]) == (0, None)

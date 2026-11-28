@@ -117,6 +117,25 @@ def catch_up(conn, uid: int, today: date) -> int:
     return made
 
 
+def skipped_if_unended(rule, today: date) -> tuple[int, date | None]:
+    """If the rule's last payment date is in the past, how many payments dated up to today would
+    be created by removing it (the edit rewinds and catches up, see drop_future), and the first
+    one's date. (0, None) when nothing would be filled in."""
+    if not rule["active"] or not rule["end_date"] or date.fromisoformat(rule["end_date"]) >= today:
+        return 0, None
+    start = date.fromisoformat(rule["start_date"])
+    k = min(rule["next_index"], first_index_after(rule, today))
+    n, first = 0, None
+    while n < MAX_CATCH_UP:
+        d = occurrence(start, rule["every_months"], k)
+        if d > today:
+            break
+        first = first or d
+        n += 1
+        k += 1
+    return n, first
+
+
 def drop_future(conn, rule, today: date) -> int:
     """Remove the rule's expenses dated after today and rewind next_index so they can be
     re-created from the (changed) rule. Call inside a transaction."""
